@@ -3,7 +3,7 @@ rem ============================================================================
 rem  WanGP one-click installer for Windows (NVIDIA graphics cards)
 rem
 rem  What it does, in order:
-rem    1. Checks you have an NVIDIA graphics card
+rem    1. Checks you have an NVIDIA graphics card and a new enough driver
 rem    2. Checks you have enough free disk space
 rem    3. Installs Git and Python 3.11 if they are missing (using winget)
 rem    4. Downloads WanGP from GitHub (or updates it if already downloaded)
@@ -41,10 +41,12 @@ if not defined NVSMI goto :NO_GPU
 
 set "GPU_NAME="
 set "GPU_MEM="
-for /f "usebackq tokens=1,2 delims=," %%A in (`"%NVSMI%" --query-gpu^=name^,memory.total --format^=csv^,noheader^,nounits 2^>nul`) do (
+set "GPU_DRV="
+for /f "usebackq tokens=1,2,3 delims=," %%A in (`"%NVSMI%" --query-gpu^=name^,memory.total^,driver_version --format^=csv^,noheader^,nounits 2^>nul`) do (
     if not defined GPU_NAME (
         set "GPU_NAME=%%A"
         set "GPU_MEM=%%B"
+        set "GPU_DRV=%%C"
     )
 )
 if not defined GPU_NAME goto :NO_GPU
@@ -53,6 +55,43 @@ echo       Found: %GPU_NAME% with %GPU_MEM% MB of graphics memory.
 if %GPU_MEM% LSS 6000 (
     echo       [WARNING] Less than 6 GB of graphics memory. WanGP may run, but only small models.
 )
+
+rem WanGP installs PyTorch built for CUDA 13 on RTX 20XX and newer cards.
+rem CUDA 13 only works with NVIDIA driver 580 or newer. With an older
+rem driver, WanGP installs fine but then cannot see the graphics card.
+set "MIN_DRIVER=580"
+set "OLD_DRIVER=0"
+set "DRV_MAJOR="
+if defined GPU_DRV set "GPU_DRV=%GPU_DRV: =%"
+if defined GPU_DRV for /f "tokens=1 delims=." %%D in ("%GPU_DRV%") do set "DRV_MAJOR=%%D"
+if not defined DRV_MAJOR goto :DRIVER_UNKNOWN
+echo %DRV_MAJOR%| findstr /r "^[0-9][0-9]*$" >nul || goto :DRIVER_UNKNOWN
+echo       NVIDIA driver version: %GPU_DRV%
+if %DRV_MAJOR% GEQ %MIN_DRIVER% goto :DRIVER_OK
+
+set "OLD_DRIVER=1"
+echo.
+echo       [WARNING] Your NVIDIA driver is too old for WanGP.
+echo                 You have version %GPU_DRV%. WanGP needs %MIN_DRIVER% or newer.
+echo                 With this driver WanGP installs, but it cannot use your
+echo                 graphics card and stops with "cudaErrorNotSupported".
+echo.
+echo       How to update it:
+echo         1. Open the NVIDIA App or GeForce Experience, go to "Drivers",
+echo            click "Check for updates", then download and install.
+echo            Or download it from nvidia.com/drivers
+echo         2. Restart your computer.
+echo         3. Run this installer again.
+echo.
+choice /c YN /m "      Install WanGP anyway and update the driver later"
+if errorlevel 2 goto :FAIL
+goto :DRIVER_OK
+
+:DRIVER_UNKNOWN
+echo       [WARNING] Could not read your NVIDIA driver version. Continuing anyway.
+echo                 WanGP needs driver %MIN_DRIVER% or newer.
+
+:DRIVER_OK
 echo.
 
 rem ---------------------------------------------------------------- 2. Disk
@@ -160,6 +199,12 @@ if errorlevel 1 (
 )
 
 echo.
+if "%OLD_DRIVER%"=="1" (
+    echo ==========================================================
+    echo   [WARNING] Update your NVIDIA driver to %MIN_DRIVER% or newer
+    echo   and restart BEFORE starting WanGP, or it will not work.
+    echo   You have version %GPU_DRV%.
+)
 echo ==========================================================
 echo   DONE - WanGP is installed.
 echo.
@@ -170,6 +215,7 @@ echo   Tip: pick a "Wan 2.2" 5B model for your first video.
 echo   The first video downloads the AI model files, so it is slow.
 echo ==========================================================
 echo.
+if "%OLD_DRIVER%"=="1" goto :END
 choice /c YN /m "Start WanGP now"
 if errorlevel 2 goto :END
 start "WanGP" "%INSTALL_DIR%\scripts\run.bat"

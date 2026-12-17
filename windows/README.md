@@ -7,7 +7,8 @@ AI video studio using [WanGP](https://github.com/deepbeepmeep/Wan2GP)
 ## What you need
 
 - Windows 10 or 11
-- NVIDIA graphics card (RTX 30/40/50 series is best) with an up-to-date driver
+- NVIDIA graphics card (RTX 30/40/50 series is best) with **driver 580 or newer**
+  (the installer checks this and tells you how to update)
 - At least **50 GB** of free disk space
 - Internet connection
 
