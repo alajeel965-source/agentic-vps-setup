@@ -51,7 +51,7 @@ if not defined GPU_NAME goto :NO_GPU
 set "GPU_MEM=%GPU_MEM: =%"
 echo       Found: %GPU_NAME% with %GPU_MEM% MB of graphics memory.
 if %GPU_MEM% LSS 6000 (
-    echo       [!] Less than 6 GB of graphics memory. WanGP may run, but only small models.
+    echo       [WARNING] Less than 6 GB of graphics memory. WanGP may run, but only small models.
 )
 echo.
 
@@ -61,12 +61,12 @@ set "DRIVE=%INSTALL_DIR:~0,1%"
 set "FREE_GB="
 for /f %%G in ('powershell -NoProfile -Command "[math]::Floor((Get-PSDrive -Name '%DRIVE%').Free/1GB)"') do set "FREE_GB=%%G"
 if not defined FREE_GB (
-    echo       [!] Could not read free space. Continuing anyway.
+    echo       [WARNING] Could not read free space. Continuing anyway.
 ) else (
     echo       Drive %DRIVE%: has %FREE_GB% GB free.
     if !FREE_GB! LSS %MIN_FREE_GB% (
         echo.
-        echo       [!] You have less than %MIN_FREE_GB% GB free.
+        echo       [WARNING] You have less than %MIN_FREE_GB% GB free.
         echo           The AI model files are very big and may not fit.
         choice /c YN /m "      Continue anyway"
         if errorlevel 2 goto :FAIL
@@ -117,7 +117,7 @@ echo [4/6] Downloading WanGP from GitHub...
 if exist "%INSTALL_DIR%\.git" (
     echo       WanGP is already downloaded. Getting the latest version...
     git -C "%INSTALL_DIR%" pull --ff-only
-    if errorlevel 1 echo       [!] Could not update. Using the version you already have.
+    if errorlevel 1 echo       [WARNING] Could not update. Using the version you already have.
 ) else (
     if exist "%INSTALL_DIR%\*" (
         dir /b "%INSTALL_DIR%" | findstr . >nul && goto :DIR_NOT_EMPTY
@@ -155,13 +155,13 @@ powershell -NoProfile -Command ^
   "if (Test-Path '%INSTALL_DIR%\favicon.ico') { $s.IconLocation='%INSTALL_DIR%\favicon.ico' };" ^
   "$s.Save()"
 if errorlevel 1 (
-    echo       [!] Could not make the shortcut. Start WanGP with:
+    echo       [WARNING] Could not make the shortcut. Start WanGP with:
     echo           %INSTALL_DIR%\scripts\run.bat
 )
 
 echo.
 echo ==========================================================
-echo   DONE! WanGP is installed.
+echo   DONE - WanGP is installed.
 echo.
 echo   To start it: double-click "WanGP" on your Desktop.
 echo   A page opens in your browser. That is your video studio.

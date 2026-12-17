@@ -13,7 +13,7 @@ AI video studio using [WanGP](https://github.com/deepbeepmeep/Wan2GP)
 
 ## How to use
 
-1. Download [`install_wangp.bat`](https://raw.githubusercontent.com/BlackTigerQ8/agentic-vps-setup/main/windows/install_wangp.bat)
+1. Download [`install_wangp.bat`](https://raw.githubusercontent.com/alajeel965-source/agentic-vps-setup/main/windows/install_wangp.bat)
    (right-click → *Save link as…*).
 2. Double-click it. If Windows shows "Windows protected your PC",
    click **More info → Run anyway**.
